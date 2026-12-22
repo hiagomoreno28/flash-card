@@ -15,7 +15,7 @@ def acha(txt, espera=12):
     while True:
         t = tela()
         for s, b, c in t:
-            if txt in s: return b
+            if (s.startswith(txt[1:]) if txt[0] == '^' else txt in s): return b
         if time.time() > fim: foto('falha-' + re.sub(r'\W', '', txt)); falhas.append(txt); print(f'NÃO ACHEI "{txt}" em {[s for s, _, _ in t if s]}'); return '[0,0][0,0]'
         time.sleep(.5)
 def toca(txt):
@@ -41,8 +41,10 @@ falhas += [] if arq.count('"pergunta"') == 2 and '"respostas": 1' in arq else ['
 acha('Última exportação'); toca('Compartilhar'); time.sleep(3); foto('7-compartilhar'); acha('flashcards-2')
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
 adb('shell', 'am', 'force-stop', PK); abre(); acha('Estudar 1'); foto('8-reaberto')
-adb('shell', 'pm', 'clear', PK); abre(); toca('Importar cartões'); toca('Arquivo do Claude'); time.sleep(2); foto('10-escolher')
-toca('flashcards-2'); acha('2 cartões novos'); foto('11-escolhido'); toca('Importar 2'); acha('Estudar 1')  # o progresso veio no arquivo
+def importou(n): acha('2 cartões novos'); foto(n); toca('Importar 2'); acha('Estudar 1')  # o progresso vem no arquivo
+def escolher(): adb('shell', 'pm', 'clear', PK); abre(); toca('Importar cartões'); toca('Arquivo do Claude'); time.sleep(2)
+escolher(); toca('^flashcards-2'); importou('10-escolhido')
+escolher(); toca('Preview the file'); toca('^Flashcards'); toca('Just once'); importou('11-abrir-com')
 adb('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(3); acha('Estudar 1'); foto('9-escuro')
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); assert PK not in adb('shell', 'dumpsys activity activities | grep -i topResumedActivity')
 if falhas: sys.exit(f'falhas: {falhas}')
