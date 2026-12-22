@@ -41,6 +41,8 @@ falhas += [] if arq.count('"pergunta"') == 2 and '"respostas": 1' in arq else ['
 acha('Última exportação'); toca('Compartilhar'); time.sleep(3); foto('7-compartilhar'); acha('flashcards-2')
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
 adb('shell', 'am', 'force-stop', PK); abre(); acha('Estudar 1'); foto('8-reaberto')
+adb('shell', 'pm', 'clear', PK); abre(); toca('Importar cartões'); toca('Arquivo do Claude'); time.sleep(2); foto('10-escolher')
+toca('flashcards-2'); acha('2 cartões novos'); foto('11-escolhido'); toca('Importar 2'); acha('Estudar 1')  # o progresso veio no arquivo
 adb('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(3); acha('Estudar 1'); foto('9-escuro')
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); assert PK not in adb('shell', 'dumpsys activity activities | grep -i topResumedActivity')
 if falhas: sys.exit(f'falhas: {falhas}')
