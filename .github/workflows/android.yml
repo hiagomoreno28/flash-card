@@ -23,6 +23,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SM=$ANDROID_HOME/cmdline-tools/latest/bin IMG="system-images;android-35;google_apis;x86_64"
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
           export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
           { yes | $SM/sdkmanager "$IMG" emulator platform-tools > /dev/null || true
           echo no | $SM/avdmanager create avd -n t -k "$IMG" -d pixel_6
@@ -30,7 +31,7 @@ jobs:
           keytool -genkeypair -keystore saida/t.jks -storepass android -keypass android -alias t -keyalg RSA -dname CN=teste 2>/dev/null
           $(ls -d $ANDROID_HOME/build-tools/3[4-9]* | grep -v rc | sort -V | tail -1)/apksigner sign --ks saida/t.jks --ks-pass pass:android --out saida/teste.apk saida/flashcards-sem-assinatura.apk
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > saida/emulador.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          timeout 180 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { tail -40 saida/emulador.log; exit 1; }
           sleep 10; python3 teste.py || { adb logcat -d | grep -iE "AndroidRuntime|chromium|flashcards" | tail -60; exit 1; }
           } 2>&1 | tee saida-teste.log
       - name: Guardar resultado
