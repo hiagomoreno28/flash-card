@@ -1,0 +1,17 @@
+{
+  "name": "Flashcards",
+  "short_name": "Flashcards",
+  "description": "Flashcards com repetição espaçada, sem internet.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e4a35",
+  "theme_color": "#0e4a35",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

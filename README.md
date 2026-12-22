@@ -1,20 +1,32 @@
-# Flashcards de estudo
+# Flashcards
 
-App de flashcards com repetição espaçada, para celular e tablet. Um único arquivo, `index.html`, sem instalação nem etapa de build.
+App de flashcards com repetição espaçada para celular e tablet. Instala pelo navegador e funciona sem internet.
 
 - **Hoje**: cartões que vencem no dia, baralhos e revisões dos próximos 7 dias.
 - **Estudo**: Errei, Difícil, Bom ou Fácil. Cada botão mostra quando o cartão volta. Dá para desfazer.
 - **Treino livre**: repassa um baralho inteiro sem mudar as datas.
-- **Adicionar**: um cartão por vez, texto colado, arquivo `.md`/`.txt` ou exportação em texto do Anki.
+- **Exportar**: gera um `.txt` com cartões, erros e datas, para mandar ao Claude, guardar ou levar a outro aparelho.
+- **Importar**: lê o arquivo que o Claude devolve, o de outro aparelho, a exportação em texto do Anki ou texto colado.
+
+## Instalar
+
+Abra o endereço do app no aparelho. No Android, com Chrome: menu, **Instalar app**. No iPhone, com Safari: **Compartilhar**, **Adicionar à Tela de Início**.
 
 ## Onde ficam os dados
 
-Os cartões e o progresso não ficam neste repositório.
+Só no aparelho. Nada é enviado a servidor nem a este repositório. Limpar os dados do navegador apaga os cartões, então exporte de vez em quando.
 
-- Publicado como página no Claude, usa o banco da própria página e sincroniza entre os aparelhos.
-- Aberto em qualquer outro lugar, guarda tudo no navegador daquele aparelho, sem sincronizar.
+Para juntar celular e tablet, exporte em um e importe no outro. Em cada cartão vale a resposta mais recente.
 
-## Formato para colar cartões
+## Formato do arquivo
+
+```json
+{"cartoes":[{"baralho":"Direito Administrativo","topico":"Princípios","pergunta":"...","resposta":"..."}]}
+```
+
+Com `id`, o cartão existente é atualizado. Sem `id`, entra como novo, e os repetidos ficam de fora.
+
+Também aceita texto simples:
 
 ```
 # Cartões - Nome do baralho - Tópico
@@ -24,8 +36,10 @@ Pergunta
 Resposta
 ```
 
-Também aceita `Pergunta :: Resposta`, uma por linha.
+ou `Pergunta :: Resposta`, uma por linha.
 
 ## Testes
 
 `node teste.js` (precisa do Playwright com Chromium).
+
+A fonte Onest está sob a licença SIL OFL, em `onest-LICENSE.txt`.

@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flashcards de estudo</title>
-<meta name="claude:search" content="App de flashcards com repetição espaçada para celular e tablet. A pessoa vê quantos cartões vencem hoje, vira cada um, responde Errei, Difícil, Bom ou Fácil e o app marca a próxima revisão. Também cria, cola, importa do Anki, busca e edita cartões por baralho. Visual claro em verde-escuro, com tema escuro. Parecido com Anki ou Quizlet.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+<title>Flashcards</title>
+<meta name="description" content="App de flashcards com repetição espaçada para celular e tablet. Funciona sem internet.">
+<meta name="theme-color" content="#0e4a35">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <style>
+@font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4ef,#0d1310);--card:light-dark(#fff,#18211c);--ink:light-dark(#16201a,#e6ece7);--soft:light-dark(#566159,#9daaa1);
 --line:light-dark(#dde2d9,#2a362f);--deep:light-dark(#0e4a35,#12523a);--done:light-dark(#157a53,#4cc38f);--mint:light-dark(#dcefe3,#1b3a2c);
@@ -94,15 +96,18 @@ form{display:grid;gap:14px}label{display:grid;gap:6px;font-weight:500;font-size:
 pre{margin:0;padding:12px;border-radius:12px;background:var(--card);font-size:14px;white-space:pre-wrap}
 #toast{pointer-events:none;position:fixed;z-index:9;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:15px}
 #aviso{background:var(--sun);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+#inst{display:flex;align-items:center;gap:12px;background:var(--mint);border-radius:16px;padding:10px 10px 10px 16px;margin-bottom:16px}#inst span{flex:1}
+input[type=file]{font-size:15px;max-width:100%}input[type=file]::file-selector-button{font:inherit;font-weight:500;min-height:46px;margin-right:12px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.par{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
 </style>
 </head>
 <body>
 <main>
  <p id="aviso" role="status" hidden></p>
+ <div id="inst" hidden><span>Instale para abrir pelo ícone, sem internet.</span><button class="btn p" id="inst-ok">Instalar</button></div>
  <section id="v-hoje">
-  <div class="head"><div><h1>Hoje</h1><small id="data"></small></div><button class="ic" id="ajustes" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
-  <p id="carga" class="soft">Abrindo seus cartões…</p>
-  <div id="vazio" class="vazio" hidden><h2>Seu primeiro baralho começa aqui</h2><p>Crie um cartão ou cole vários de uma vez, do jeito que saem dos seus resumos ou do Anki.</p><button class="btn p" id="vazio-add">Adicionar cartões</button></div>
+  <div class="head"><div><h1>Hoje</h1><small id="data"></small></div><button class="btn" id="exportar">Exportar</button><button class="ic" id="ajustes" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
+  <div id="vazio" class="vazio" hidden><h2>Seu primeiro baralho começa aqui</h2><p>Importe o arquivo que o Claude montou para você, cole um texto ou crie um cartão por vez.</p><button class="btn p" id="vazio-add">Importar cartões</button><button class="btn" id="vazio-cp">Copiar pedido para o Claude</button></div>
   <div id="hj" class="hoje" hidden>
    <div><button class="pilha" id="comecar"><span class="capa"><span class="s" id="cp-b"></span><span class="q" id="cp-q"></span><span class="go" id="cp-go"></span></span></button>
     <div class="dia"><div><b id="d-n"></b><small>respostas hoje</small></div><div><b id="d-ok"></b><small>acertos hoje</small></div><div><b id="d-t"></b><small>cartões no total</small></div></div></div>
@@ -129,32 +134,45 @@ pre{margin:0;padding:12px;border-radius:12px;background:var(--card);font-size:14
 </div>
 <dialog id="dl-add" aria-labelledby="add-t"><form id="f-add">
  <h2 id="add-t">Adicionar cartões</h2>
- <div class="seg" id="seg"><button type="button" id="s-um" aria-pressed="true">Um cartão</button><button type="button" id="s-varios" aria-pressed="false">Colar vários</button></div>
+ <div class="seg" id="seg"><button type="button" id="s-um" aria-pressed="true">Um cartão</button><button type="button" id="s-varios" aria-pressed="false">Importar</button></div>
  <label>Baralho<input id="a-b" list="bs" autocomplete="off" placeholder="Ex.: Direito Administrativo"></label><datalist id="bs"></datalist>
  <div id="p-um" style="display:grid;gap:14px"><label>Pergunta<textarea id="a-f"></textarea></label><label>Resposta<textarea id="a-v"></textarea></label></div>
  <div id="p-varios" style="display:grid;gap:14px" hidden>
-  <label>Texto com os cartões<textarea id="a-tx" style="min-height:170px" placeholder="Qual o prazo do mandado de segurança?&#10;?&#10;120 dias."></textarea></label>
-  <label>Ou escolha um arquivo .md ou .txt<input type="file" id="a-arq" accept=".md,.txt,.csv,.tsv,text/*"></label>
+  <label>Arquivo do Claude, do Anki ou de outro aparelho<input type="file" id="a-arq"></label>
+  <label>Ou cole o texto<textarea id="a-tx" style="min-height:150px" placeholder="Qual o prazo do mandado de segurança?&#10;?&#10;120 dias."></textarea></label>
   <details><summary>Formatos aceitos</summary><pre>Pergunta
 ?
 Resposta
 
 Pergunta :: Resposta
 
+Arquivo exportado por este app
+
 Exportação do Anki em "Notas em texto simples"</pre></details></div>
  <p id="a-msg" class="soft" role="status"></p>
  <div class="acts"><button type="button" class="btn del" id="a-del" hidden>Excluir cartão</button><button type="button" class="btn" id="a-x">Fechar</button><button class="btn p" id="a-ok">Salvar cartão</button></div>
 </form></dialog>
 <dialog id="dl-cfg"><form id="f-cfg"><h2 id="cfg-t">Ajustes</h2><label id="cfg-l1">Cartões novos por dia<input id="c-novos" type="number" inputmode="numeric" min="0" max="500"></label><label id="cfg-l2">Novo nome do baralho<input id="c-nome" autocomplete="off"></label><div class="acts"><button type="button" class="btn" id="c-x">Cancelar</button><button class="btn p">Salvar</button></div></form></dialog>
+<dialog id="dl-exp" aria-labelledby="e-t"><form id="f-exp">
+ <h2 id="e-t">Exportar para o Claude</h2>
+ <p>O arquivo leva seus cartões, os erros e as datas de revisão. Anexe na conversa com o Claude e peça cartões novos ou correções. Depois importe aqui o arquivo que ele devolver.</p>
+ <label>O que exportar<select id="e-b"></select></label>
+ <div class="par"><button type="button" class="btn p" id="e-env">Compartilhar</button><button type="button" class="btn" id="e-bx">Baixar arquivo</button></div>
+ <hr><p>Para começar do zero, sem mandar seus cartões, copie só o pedido com o formato certo.</p>
+ <button type="button" class="btn" id="e-cp">Copiar pedido para o Claude</button>
+ <hr><p class="soft">O mesmo arquivo serve de cópia de segurança e leva o progresso do celular para o tablet: exporte em um, importe no outro. <span id="e-u"></span></p>
+ <div class="acts"><button class="btn">Fechar</button></div>
+</form></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 {
-/* Dados
-   cartoes/<id>   {b baralho, t tópico, f frente, v verso, n criado em ms,
+/* Dados: ficam só neste aparelho, no localStorage 'fc-local', como {caminho: dados}
+   cartoes/<id>   {b baralho, t tópico, f frente, v verso, n criado em ms, mod editado em ms,
                    prox 'AAAA-MM-DD' ou null se novo, int intervalo em dias, fac facilidade, rep, err, ult ms, ini dia da estreia}
-   historico/<dia>_<aparelho> {d, n respostas, ok acertos}: um documento por aparelho, para um não apagar o outro
+                  o id sai do baralho e da pergunta: o mesmo arquivo importado em dois aparelhos gera os mesmos ids
+   historico/<dia>_<aparelho> {d, n respostas, ok acertos}
    config/geral   {novos: cartões novos por dia}
-   No Claude os dados ficam no banco do artefato (db). Fora dele, no próprio navegador. */
+   config/apagados {<id>: ms da exclusão}, para uma importação antiga não trazer o cartão de volta */
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -164,54 +182,14 @@ const apar=ls.get('fc-aparelho')||novoId();ls.set('fc-aparelho',apar);
 let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3500)};
 const aviso=m=>{$('aviso').textContent=m||'';$('aviso').hidden=!m};
 
-/* ---------- armazenamento: servidor + fila de gravações que resiste a queda de internet ---------- */
-const COLS=['cartoes','historico','config'];
-const srv=new Map();           // caminho -> dados confirmados
-let fila=new Map(ls.get('fc-fila',[])); // caminho -> {op,data}
-const voando=new Map();
-let gravar=null,pronto=false,espera=1000;
-const junta=(a,o)=>o.op==='delete'?undefined:o.op==='set'?o.data:a?{...a,...o.data}:undefined;
-const soma=(a,b)=>!a||b.op!=='update'?b:a.op==='delete'?a:{op:a.op,data:{...a.data,...b.data}};
-let mem=new Map();
-const montar=()=>{mem=new Map(srv);for(const m of[voando,fila])for(const[p,o]of m){const v=junta(mem.get(p),o);v?mem.set(p,v):mem.delete(p)}};
-const guardaFila=()=>{const t=new Map(voando);for(const[p,o]of fila)t.set(p,soma(t.get(p),o));ls.set('fc-fila',[...t])};
-function escreve(p,op,data){fila.set(p,soma(fila.get(p),{op,data}));montar();guardaFila();bomba()}
-function bomba(){
- if(!gravar||!pronto)return;
- for(const[p,o]of fila){
-  if(voando.size>=4)return;if(voando.has(p))continue;
-  fila.delete(p);voando.set(p,o);
-  gravar(p,o).then(()=>{voando.delete(p);const v=junta(srv.get(p),o);v?srv.set(p,v):srv.delete(p);espera=1000;if(!fila.size&&!voando.size)aviso('')},e=>{
-   voando.delete(p);
-   if(e?.code==='invalid_argument'){toast('Um cartão não pôde ser salvo.');return}
-   if(e?.code==='quota_exceeded'){aviso('O espaço do app encheu. Exclua cartões que não usa para voltar a salvar.')}
-   else aviso('Sem conexão com seus dados. As respostas ficam guardadas neste aparelho e são enviadas quando a internet voltar.');
-   const n=fila.get(p);fila.set(p,n?soma(o,n):o);espera=Math.min(espera*2,60000);setTimeout(bomba,espera);throw 0
-  }).then(()=>{montar();guardaFila();bomba()},()=>{montar();guardaFila()});
- }}
-addEventListener('online',()=>{espera=1000;bomba()});
-const chegou=new Set();
-function recebe(col,docs,cache){
- for(const k of[...srv.keys()])if(k.startsWith(col+'/'))srv.delete(k);
- for(const[id,d]of docs)srv.set(col+'/'+id,d);
- if(!cache||docs.length)chegou.add(col);
- if(!cache&&col==='cartoes')for(const[p,o]of fila)if(o.op==='update'&&o.data.ult&&(srv.get(p)?.ult||0)>o.data.ult)fila.delete(p);
- montar();
- if(chegou.size===COLS.length&&!pronto){pronto=true;bomba()}
- desenha();
+/* ---------- armazenamento ---------- */
+let mem=new Map(Object.entries(ls.get('fc-local',{}))),sujo=false;
+function escreve(p,op,data){
+ if(op==='delete')mem.delete(p);else if(op==='set')mem.set(p,data);else if(mem.has(p))mem.set(p,{...mem.get(p),...data});
+ if(!sujo){sujo=true;queueMicrotask(salva)}
 }
-async function ligar(){
- if(!self.claude?.use){ // aberto fora do Claude: guarda no navegador
-  const t=ls.get('fc-local',{});
-  gravar=async(p,o)=>{const t=ls.get('fc-local',{}),v=junta(t[p],o);v?t[p]=v:delete t[p];localStorage.setItem('fc-local',JSON.stringify(t))};
-  for(const c of COLS)recebe(c,Object.entries(t).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>[k.slice(c.length+1),v]),false);
-  return}
- const lento=setTimeout(()=>{if(!pronto)$('carga').textContent='Está demorando para abrir seus dados. Confira a internet; a página continua tentando.'},10000);
- const db=await claude.use('db');
- if(!db){clearTimeout(lento);$('carga').textContent='Não consegui abrir seus dados. Entre na sua conta do Claude e abra esta página de novo.';return}
- gravar=(p,o)=>{const r=db.doc(p);return o.op==='delete'?r.delete():o.op==='set'?r.set(o.data):r.update(o.data)};
- for(const c of COLS)db.collection(c).onSnapshot(s=>recebe(c,s.docs.map(d=>[d.id,d.data()]),s.metadata.fromCache),()=>aviso('A ligação com seus dados caiu. Feche e abra esta página para continuar.'));
-}
+function salva(){sujo=false;try{localStorage.setItem('fc-local',JSON.stringify(Object.fromEntries(mem)));aviso('')}catch{aviso('Não consegui salvar neste aparelho. Exporte seus cartões agora para não perder nada.')}}
+addEventListener('storage',e=>{if(e.key==='fc-local'){mem=new Map(Object.entries(ls.get('fc-local',{})));if(!S)desenha()}});
 
 /* ---------- agenda ---------- */
 const cartoes=()=>{const r=[];for(const[p,d]of mem)if(p.startsWith('cartoes/'))r.push({id:p.slice(8),...d});return r.sort((a,b)=>(a.n||0)-(b.n||0)||(a.id<b.id?-1:1))};
@@ -235,9 +213,8 @@ function pendentes(cs,b){
 let tela='hoje',mostra=60,cheia=[];
 function ir(t){tela=t;for(const x of['hoje','cartoes']){$('v-'+x).hidden=x!==t;$('n-'+x).toggleAttribute('aria-current',false);if(x===t)$('n-'+x).setAttribute('aria-current','page')}scrollTo(0,0);desenha()}
 function desenha(){
- if(!pronto)return;
  const cs=cartoes(),h=dia(),bs=[...new Set(cs.map(c=>c.b))].sort(ordem);
- $('carga').hidden=true;$('vazio').hidden=!!cs.length;$('hj').hidden=!cs.length;
+ $('exportar').hidden=!cs.length;$('vazio').hidden=!!cs.length;$('hj').hidden=!cs.length;
  $('bs').innerHTML=bs.map(b=>`<option value="${esc(b)}">`).join('');
  if(tela==='hoje'){
   $('data').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -338,36 +315,92 @@ function ler(tx){
  });
  return r}
 
+/* ---------- importar e exportar ---------- */
+const ident=(b,f)=>{let x=0xdeadbeef,y=0x41c6ce57;for(const c of limpo(b)+'\n'+limpo(f)){const k=c.codePointAt(0);x=Math.imul(x^k,2654435761);y=Math.imul(y^k,1597334677)}
+ x=Math.imul(x^x>>>16,2246822507)^Math.imul(y^y>>>13,3266489909);y=Math.imul(y^y>>>16,2246822507)^Math.imul(x^x>>>13,3266489909);return'c'+(4294967296*(2097151&y)+(x>>>0)).toString(36)};
+const livreId=(b,f)=>{let i=ident(b,f);while(mem.has('cartoes/'+i))i+='x';return i};
+const txt=x=>typeof x==='string'||typeof x==='number'?String(x).trim():'',num=x=>Number.isFinite(x)&&x>=0?x:0,dt=x=>/^\d{4}-\d\d-\d\d$/.test(x)?x:null;
+const chave=c=>limpo(c.b)+'\n'+limpo(c.f),recente=c=>Math.max(c.ult||0,c.mod||0,c.n||0);
+/* Lê o texto e diz o que mudaria. Não grava nada: quem grava é aplicar(). */
+function planeja(tx,base){
+ const r={ops:[],novos:0,mudam:0,rep:0,sem:false,erro:'',apagados:0},hoje=Date.now();let it=[],j=null;
+ if(/"(cartoes|pergunta)"/.test(tx)){
+  const i=tx.search(/[[{]/),k=Math.max(tx.lastIndexOf('}'),tx.lastIndexOf(']'));
+  try{j=JSON.parse(tx.slice(i,k+1))}catch{r.erro='O arquivo está cortado ou com erro. Peça ao Claude para gerar de novo.';return r}
+  const l=Array.isArray(j)?j:Array.isArray(j.cartoes)?j.cartoes:[];
+  it=l.filter(c=>c&&typeof c==='object').map(c=>({id:/^[\w-]{1,80}$/.test(c.id)?c.id:'',b:txt(c.baralho),t:txt(c.topico),f:txt(c.pergunta),v:txt(c.resposta),prox:dt(c.proxima_revisao),int:num(c.intervalo_dias),fac:c.facilidade>=1.3?Math.min(5,c.facilidade):2.5,rep:num(c.respostas),err:num(c.erros),ini:dt(c.primeira_vez),ult:num(c.respondido_em),mod:num(c.editado_em),n:num(c.criado_em)})).filter(c=>c.f&&c.v);
+ }else it=ler(tx).map(c=>({...c,id:''}));
+ const cs=cartoes(),porId=new Map(cs.map(c=>[c.id,c])),porF=new Map(cs.map(c=>[chave(c),c])),fora=mem.get('config/apagados')||{},usados=new Set();
+ it.forEach((c,i)=>{
+  if(base&&!porId.has(c.id))c.b=base;
+  const a=porId.get(c.id)||porF.get(chave(c));
+  if(a){
+   if(usados.has(a.id)){r.rep++;return}usados.add(a.id);
+   const d={};
+   if(c.id===a.id&&(c.mod||0)>=(a.mod||0))for(const k of['b','t','f','v'])if((k!=='b'||c.b)&&c[k]!==(a[k]||''))d[k]=c[k];
+   if(d.b||d.f||d.v||d.t!=null)d.mod=Math.max(c.mod||0,hoje);
+   if((c.ult||0)>(a.ult||0))for(const k of['prox','int','fac','rep','err','ini','ult'])d[k]=c[k];
+   if(Object.keys(d).length){r.mudam++;r.ops.push(['cartoes/'+a.id,'update',d])}else r.rep++;
+   return}
+  if(c.id&&(fora[c.id]||0)>=Math.max(1,recente(c))){r.rep++;return}
+  if(!c.b)r.sem=true;
+  let id=c.id||ident(c.b,c.f);if(!c.id)while(porId.has(id))id+='x';
+  if(usados.has(id)){r.rep++;return}usados.add(id);
+  r.novos++;r.ops.push(['cartoes/'+id,'set',{b:c.b,t:c.t||'',f:c.f,v:c.v,n:c.n||hoje+i,mod:c.mod||0,prox:c.prox||null,int:c.int||0,fac:c.fac||2.5,rep:c.rep||0,err:c.err||0,ult:c.ult||0,ini:c.ini||null}]);
+ });
+ if(j&&!Array.isArray(j)){
+  const ap={...fora};let mudou=false;
+  for(const[id,m]of Object.entries(j.apagados&&typeof j.apagados==='object'?j.apagados:{})){if(!num(m)||(ap[id]||0)>=m)continue;ap[id]=m;mudou=true;const a=porId.get(id);if(a&&m>recente(a)){r.apagados++;r.ops.push(['cartoes/'+id,'delete'])}}
+  if(mudou)r.ops.push(['config/apagados','set',ap]);
+  for(const h of Array.isArray(j.historico)?j.historico:[]){const d=dt(h?.dia);if(!d||!/^\w{1,40}$/.test(h.aparelho))continue;const p='historico/'+d+'_'+h.aparelho,n=num(h.respostas);if(n>(mem.get(p)?.n||0))r.ops.push([p,'set',{d,n,ok:Math.min(n,num(h.acertos))}])}
+ }
+ return r}
+const FORMATO=`Responda com um arquivo de texto (.txt) para eu importar no meu app de flashcards. O arquivo deve ter só este JSON:
+{"cartoes":[{"baralho":"Direito Administrativo","topico":"Princípios","pergunta":"...","resposta":"..."}]}
+Regras: uma ideia por cartão, pergunta que só tenha uma resposta certa, resposta curta. Texto simples, sem HTML. Use \\n para quebrar linha. Não invente lei, prazo ou súmula: se não tiver certeza, me avise fora do arquivo.`;
+function arquivo(b){
+ const cs=cartoes().filter(c=>!b||c.b===b),o={app:'flashcards',versao:1,exportado_em:dia(),
+  leia_me:'Arquivo exportado do app de flashcards. "erros" e "respostas" mostram onde há dificuldade; "proxima_revisao" vazia é cartão novo. '+FORMATO+' Para corrigir um cartão daqui, devolva o objeto com o mesmo "id" e os outros campos como estão, mudando só o texto. Cartão novo vai sem "id" e sem datas. Não é preciso repetir os cartões que não mudaram.',
+  cartoes:cs.map(c=>({id:c.id,baralho:c.b,topico:c.t||'',pergunta:c.f,resposta:c.v,respostas:c.rep||0,erros:c.err||0,proxima_revisao:c.prox||null,intervalo_dias:c.int||0,facilidade:+(c.fac||2.5).toFixed(2),primeira_vez:c.ini||null,respondido_em:c.ult||0,editado_em:c.mod||0,criado_em:c.n||0}))};
+ if(!b){o.apagados=mem.get('config/apagados')||{};o.historico=[...mem].filter(([k])=>k.startsWith('historico/')).map(([k,d])=>({dia:d.d,aparelho:k.split('_')[1],respostas:d.n,acertos:d.ok}))}
+ return new File([JSON.stringify(o,null,1)],'flashcards-'+dia()+'.txt',{type:'text/plain'})}
+const exportou=()=>{ls.set('fc-copia',dia());ultima()};
+const ultima=()=>{const u=ls.get('fc-copia','');$('e-u').textContent=u?'Última exportação em '+u.split('-').reverse().join('/')+'.':'Você ainda não exportou neste aparelho.'};
+$('exportar').onclick=()=>{const bs=[...new Set(cartoes().map(c=>c.b))].sort(ordem);$('e-b').innerHTML='<option value="">Tudo, com o progresso</option>'+bs.map(b=>`<option value="${esc(b)}">Só ${esc(b)}</option>`).join('');
+ $('e-env').hidden=!navigator.canShare?.({files:[new File(['a'],'a.txt',{type:'text/plain'})]});ultima();$('dl-exp').showModal()};
+$('e-env').onclick=async()=>{try{await navigator.share({files:[arquivo($('e-b').value)]});exportou()}catch(e){if(e.name!=='AbortError')toast('Não deu para compartilhar. Use Baixar arquivo.')}};
+$('e-bx').onclick=()=>{const f=arquivo($('e-b').value),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);exportou();toast('Arquivo '+f.name+' na pasta de downloads.')};
+$('e-cp').onclick=async()=>{try{await navigator.clipboard.writeText('Crie flashcards sobre: [escreva o assunto ou anexe o material].\n\n'+FORMATO);toast('Pedido copiado. Cole na conversa com o Claude.')}catch{toast('Não consegui copiar neste navegador.')}};
+$('vazio-cp').onclick=()=>$('e-cp').click();
+$('f-exp').onsubmit=e=>{e.preventDefault();$('dl-exp').close()};
+
 /* ---------- adicionar e editar ---------- */
 let modo='um',edita=null,certeza=false;
-const novos=()=>{const base=$('a-b').value.trim(),tem=new Set(cartoes().map(c=>c.b+'\n'+limpo(c.f)));let rep=0;
- const l=ler($('a-tx').value).map(c=>({...c,b:base||c.b})),bom=l.filter(c=>{const k=c.b+'\n'+limpo(c.f);if(tem.has(k)){rep++;return false}tem.add(k);return true});
- return{bom,rep,sem:bom.some(c=>!c.b)}};
+const plano=()=>planeja($('a-tx').value,$('a-b').value.trim());
 function pinta(){
  const v=modo==='varios';$('p-um').hidden=v;$('p-varios').hidden=!v;$('seg').hidden=!!edita;$('a-del').hidden=!edita;$('a-del').textContent=certeza?'Confirmar exclusão':'Excluir cartão';
  $('s-um').setAttribute('aria-pressed',!v);$('s-varios').setAttribute('aria-pressed',v);$('add-t').textContent=edita?'Editar cartão':'Adicionar cartões';
  $('a-b').placeholder=v?'Em branco, usa o título do texto':'Ex.: Direito Administrativo';
  if(!v){$('a-ok').textContent=edita?'Salvar alterações':'Salvar cartão';$('a-ok').disabled=false;$('a-msg').textContent='';return}
- const{bom,rep,sem}=novos();$('a-ok').disabled=!bom.length;$('a-ok').textContent=bom.length?'Salvar '+pl(bom.length,'cartão','cartões'):'Salvar';
- $('a-msg').textContent=!$('a-tx').value.trim()?'':!bom.length&&!rep?'Não achei cartões nesse texto. Veja os formatos aceitos.':[pl(bom.length,'cartão novo','cartões novos'),rep&&pl(rep,'repetido fica de fora','repetidos ficam de fora'),sem&&'escreva o nome do baralho'].filter(Boolean).join(', ')+'.';
+ const r=plano();$('a-ok').disabled=!r.ops.length;$('a-ok').textContent=r.novos?'Importar '+pl(r.novos,'cartão','cartões'):'Importar';
+ $('a-msg').textContent=!$('a-tx').value.trim()?'':r.erro||(!r.ops.length&&!r.rep?'Não achei cartões nesse texto. Veja os formatos aceitos.':[pl(r.novos,'cartão novo','cartões novos'),r.mudam&&pl(r.mudam,'atualizado','atualizados'),r.apagados&&pl(r.apagados,'excluído no outro aparelho','excluídos no outro aparelho'),r.rep&&pl(r.rep,'já estava aqui','já estavam aqui'),r.sem&&'falta o nome do baralho'].filter(Boolean).join(', ')+'.');
 }
 function abre(id){
- if(!pronto)return toast('Seus dados ainda estão abrindo.');
  const era=edita;edita=id||null;certeza=false;
  if(id){const c=mem.get('cartoes/'+id);if(!c)return;modo='um';$('a-b').value=c.b;$('a-f').value=c.f;$('a-v').value=c.v}
  else if(era)$('a-f').value=$('a-v').value='';
  pinta();$('dl-add').showModal();
 }
 $('f-add').onsubmit=e=>{e.preventDefault();
- if(modo==='varios'){const{bom,sem}=novos();if(sem){$('a-b').focus();return pinta()}
-  const n=Date.now();bom.forEach((c,i)=>escreve('cartoes/'+novoId()+i.toString(36),'set',{b:c.b,t:c.t,f:c.f,v:c.v,n:n+i,prox:null,int:0}));
-  $('a-tx').value=$('a-arq').value='';$('dl-add').close();toast(pl(bom.length,'cartão adicionado','cartões adicionados')+'.');desenha();return}
+ if(modo==='varios'){const r=plano();if(r.sem){$('a-b').focus();return pinta()}if(!r.ops.length)return pinta();
+  for(const o of r.ops)escreve(...o);
+  $('a-tx').value=$('a-arq').value=$('a-b').value='';$('dl-add').close();toast([r.novos&&pl(r.novos,'cartão novo','cartões novos'),r.mudam&&pl(r.mudam,'atualizado','atualizados')].filter(Boolean).join(', ')||'Arquivo importado.');desenha();return}
  const b=$('a-b').value.trim(),f=$('a-f').value.trim(),v=$('a-v').value.trim();
  if(!b||!f||!v){$('a-msg').textContent='Preencha o baralho, a pergunta e a resposta.';$(!b?'a-b':!f?'a-f':'a-v').focus();return}
- if(edita){escreve('cartoes/'+edita,'update',{b,f,v});$('dl-add').close();toast('Cartão atualizado.')}
- else{escreve('cartoes/'+novoId(),'set',{b,t:'',f,v,n:Date.now(),prox:null,int:0});$('a-f').value=$('a-v').value='';$('a-f').focus();$('a-msg').textContent='Cartão salvo. Pode escrever o próximo.'}
+ if(edita){escreve('cartoes/'+edita,'update',{b,f,v,mod:Date.now()});$('dl-add').close();toast('Cartão atualizado.')}
+ else{escreve('cartoes/'+livreId(b,f),'set',{b,t:'',f,v,n:Date.now(),prox:null,int:0});$('a-f').value=$('a-v').value='';$('a-f').focus();$('a-msg').textContent='Cartão salvo. Pode escrever o próximo.'}
  desenha()};
-$('a-del').onclick=()=>{if(!certeza){certeza=true;return pinta()}escreve('cartoes/'+edita,'delete');$('dl-add').close();toast('Cartão excluído.');desenha()};
+$('a-del').onclick=()=>{if(!certeza){certeza=true;return pinta()}escreve('cartoes/'+edita,'delete');escreve('config/apagados','set',{...mem.get('config/apagados'),[edita]:Date.now()});$('dl-add').close();toast('Cartão excluído.');desenha()};
 $('a-arq').onchange=async()=>{const f=$('a-arq').files[0];if(f){$('a-tx').value=await f.text();pinta()}};
 $('a-tx').oninput=$('a-b').oninput=()=>{if(modo==='varios')pinta()};
 $('s-um').onclick=()=>{modo='um';pinta()};$('s-varios').onclick=()=>{modo='varios';pinta()};
@@ -376,20 +409,23 @@ $('lc').onclick=e=>{const b=e.target.closest('[data-id]');if(b)abre(b.dataset.id
 
 /* ---------- ajustes e renomear ---------- */
 let velho=null;
-const cfg=b=>{if(!pronto)return;velho=b;$('cfg-t').textContent=b?'Renomear baralho':'Ajustes';$('cfg-l1').hidden=!!b;$('cfg-l2').hidden=!b;$('c-novos').value=limite();$('c-nome').value=b||'';$('dl-cfg').showModal()};
+const cfg=b=>{velho=b;$('cfg-t').textContent=b?'Renomear baralho':'Ajustes';$('cfg-l1').hidden=!!b;$('cfg-l2').hidden=!b;$('c-novos').value=limite();$('c-nome').value=b||'';$('dl-cfg').showModal()};
 $('ajustes').onclick=()=>cfg(null);$('ren').onclick=()=>cfg($('fb').value);$('c-x').onclick=()=>$('dl-cfg').close();
 $('f-cfg').onsubmit=e=>{e.preventDefault();
- if(velho){const n=$('c-nome').value.trim();if(!n)return;for(const c of cartoes())if(c.b===velho&&n!==velho)escreve('cartoes/'+c.id,'update',{b:n});$('dl-cfg').close();desenha();$('fb').value=n;desenha();return}
+ if(velho){const n=$('c-nome').value.trim();if(!n)return;for(const c of cartoes())if(c.b===velho&&n!==velho)escreve('cartoes/'+c.id,'update',{b:n,mod:Date.now()});$('dl-cfg').close();desenha();$('fb').value=n;desenha();return}
  escreve('config/geral','set',{novos:Math.min(500,Math.max(0,Math.round(+$('c-novos').value)||0))});$('dl-cfg').close();desenha()};
 $('busca').oninput=$('fb').onchange=()=>{mostra=60;$('fb').blur();lista(cartoes())};
 $('mais').onclick=()=>{mostra+=60;lista(cartoes())};$('treinar').onclick=()=>estudar($('fb').value,true);
 $('n-hoje').onclick=()=>ir('hoje');$('n-cartoes').onclick=()=>ir('cartoes');$('comecar').onclick=()=>estudar();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S)desenha()});
-/* rascunho sobrevive quando uma versão nova recarrega a página */
-const RASC=['a-b','a-f','a-v','a-tx'];
-self.claude?.hot?.snapshot?.(()=>edita?{}:{modo,r:RASC.map(i=>$(i).value),aberto:$('dl-add').open});
-self.claude?.hot?.ready?.(d=>{if(!d?.r)return;modo=d.modo;RASC.forEach((i,k)=>$(i).value=d.r[k]);pinta();if(d.aberto)$('dl-add').showModal()});
-ligar();
+/* ---------- instalar e abrir sem internet ---------- */
+let convite=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>$('inst').hidden=true);
+$('inst-ok').onclick=()=>{convite?.prompt();$('inst').hidden=true};
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.();
+desenha();
 }
 </script>
 </body>

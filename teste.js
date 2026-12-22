@@ -1,5 +1,5 @@
 // Percorre o app no tamanho de celular e de tablet. Uso: node teste.js [pasta para as capturas]
-const { chromium } = require('playwright'), assert = require('assert'), path = require('path');
+const { chromium } = require('playwright'), assert = require('assert'), path = require('path'), fs = require('fs'), http = require('http');
 const fotos = process.argv[2];
 const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1 Princípios\n\n' +
   Array.from({ length: 6 }, (_, i) => `Pergunta de exemplo número ${i + 1}, sobre qual princípio?\n?\nLegalidade, na linha ${i + 1}.\nSegunda linha.`).join('\n\n');
@@ -17,7 +17,7 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
     const banco = () => p.evaluate(() => Object.entries(JSON.parse(localStorage['fc-local'] || '{}')));
     await p.goto(url); await foto('vazio');
     await p.click('#vazio-add'); await p.fill('#a-tx', texto);
-    assert.equal(await p.textContent('#a-ok'), 'Salvar 6 cartões'); await foto('colar');
+    assert.equal(await p.textContent('#a-ok'), 'Importar 6 cartões'); await foto('colar');
     await p.click('#a-ok'); await p.waitForTimeout(100);
     assert.equal((await banco()).length, 6);
     assert.equal(await p.textContent('#cp-go'), 'Estudar 6 cartões'); await foto('hoje');
@@ -38,39 +38,63 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
     assert.match(await p.textContent('#lc'), /<b>x<\/b>/);
     await p.click('#lc button'); await p.click('#a-del'); await p.click('#a-del'); await p.waitForTimeout(80);
     assert.equal(await p.locator('#lc button').count(), 5);
+    await p.click('#n-hoje'); await p.click('#exportar'); await foto('exportar'); await p.click('#f-exp .acts button'); await p.click('#n-cartoes');
     // Anki, com colunas extras, e formato de uma linha
     await p.click('#n-add'); await p.click('#s-varios'); await p.fill('#a-b', '');
     await p.fill('#a-tx', '#separator:tab\n#html:true\n#deck column:1\nPortuguês::Crase\tVou a pé leva crase?\tNão.<br>Palavra masculina.');
-    assert.equal(await p.textContent('#a-ok'), 'Salvar 1 cartão'); await p.click('#a-ok'); await p.waitForTimeout(80);
+    assert.equal(await p.textContent('#a-ok'), 'Importar 1 cartão'); await p.click('#a-ok'); await p.waitForTimeout(80);
     assert.match(await p.textContent('#lc'), /Português \/ Crase/);
     await p.click('#n-add'); await p.fill('#a-tx', 'Hífen em anti-inflamatório? :: Sim, vogais iguais.'); await p.fill('#a-b', 'Português');
     await p.click('#a-ok'); await p.waitForTimeout(80); assert.equal(await p.locator('#lc button').count(), 7);
     assert.deepEqual(erros, []); console.log(nome, 'ok'); await cx.close();
   }
-  // Duas telas no mesmo banco simulado do Claude, com queda de rede no meio
-  const cx = await nav.newContext(), dados = {}, telas = [];
-  await cx.exposeBinding('_grava', async (_, p, op, d) => {
-    if (op === 'delete') delete dados[p]; else dados[p] = op === 'set' ? d : { ...dados[p], ...d };
-    for (const t of telas) await t.evaluate(x => window._chega?.(x), dados);
-  });
-  await cx.exposeBinding('_le', () => dados);
-  await cx.addInitScript(() => {
-    const ouvem = []; window._chega = x => ouvem.forEach(f => f(x));
-    const w = (p, op, d) => window._cai ? Promise.reject({ code: 'unavailable' }) : window._grava(p, op, d);
-    window.claude = { use: async () => ({
-      doc: p => ({ set: d => w(p, 'set', d), update: d => w(p, 'update', d), delete: () => w(p, 'delete') }),
-      collection: c => ({ onSnapshot: f => { const g = x => f({ docs: Object.entries(x).filter(([k]) => k.startsWith(c + '/')).map(([k, v]) => ({ id: k.split('/')[1], data: () => v })), metadata: { fromCache: false } }); ouvem.push(g); window._le().then(g); } }),
-    }) };
-  });
-  const a = await cx.newPage(), b = await cx.newPage(); telas.push(a, b);
-  for (const t of telas) await t.goto('file://' + path.join(__dirname, 'index.html'));
-  await a.click('#vazio-add'); await a.fill('#a-tx', texto); await a.click('#a-ok');
-  await b.waitForFunction(() => document.getElementById('cp-go').textContent === 'Estudar 6 cartões');
-  await a.evaluate(() => { window._cai = true; }); await a.click('#comecar'); await a.click('#virar'); await a.click('[data-g="2"]'); await a.click('#sair');
-  await a.waitForSelector('#aviso:not([hidden])'); assert.equal(await b.textContent('#cp-go'), 'Estudar 6 cartões');
-  assert.equal(await a.textContent('#cp-go'), 'Estudar 5 cartões');
-  await a.evaluate(() => { window._cai = false; });
-  await b.waitForFunction(() => document.getElementById('cp-go').textContent === 'Estudar 5 cartões', null, { timeout: 15000 });
-  await a.waitForSelector('#aviso', { state: 'hidden' }); console.log('sincronização e queda de rede ok');
+  // Ida e volta do arquivo entre dois aparelhos e o Claude, com o app servido por HTTP
+  const tipos = { html: 'text/html', js: 'text/javascript', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
+  const srv = http.createServer((q, r) => {
+    const f = q.url.replace(/^\/app\//, '') || 'index.html';
+    fs.readFile(path.join(__dirname, path.basename(f)), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': tipos[f.split('.').pop()] || 'text/plain' }); r.end(d); });
+  }).listen(0);
+  const url = `http://localhost:${srv.address().port}/app/`, erros = [];
+  const abre = async () => { const c = await nav.newContext({ acceptDownloads: true }), p = await c.newPage(); p.on('pageerror', e => erros.push(e.message)); await p.goto(url); return [c, p]; };
+  const importa = async (p, t) => {
+    await p.click('#n-add'); await p.click('#s-varios');
+    await p.setInputFiles('#a-arq', { name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from(t) });
+    await p.waitForFunction(() => document.getElementById('a-msg').textContent);
+    const m = await p.textContent('#a-msg');
+    if (await p.isDisabled('#a-ok')) await p.click('#a-x'); else await p.click('#a-ok');
+    await p.waitForTimeout(50); return m;
+  };
+  const exporta = async p => {
+    await p.click('#n-hoje'); await p.click('#exportar');
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('#e-bx')]);
+    assert.match(d.suggestedFilename(), /^flashcards-\d{4}-\d\d-\d\d\.txt$/);
+    const t = fs.readFileSync(await d.path(), 'utf8'); await p.click('#f-exp .acts button'); return t;
+  };
+  const [cel, a] = await abre(), [, b] = await abre();
+  const doClaude = 'Aqui está o arquivo:\n```json\n' + JSON.stringify({ cartoes: [1, 2, 3].map(i => ({ baralho: 'Português', topico: 'Crase', pergunta: `Regra ${i}?`, resposta: `Resposta ${i}\nlinha 2` })) }) + '\n```\nBons estudos!';
+  assert.equal(await importa(a, doClaude), '3 cartões novos.'); assert.equal(await importa(b, doClaude), '3 cartões novos.');
+  assert.equal(await importa(a, doClaude), '0 cartões novos, 3 já estavam aqui.');
+  assert.match(await importa(a, doClaude.slice(0, 200)), /cortado ou com erro/);
+  await a.click('#n-hoje'); await a.click('#comecar'); await a.click('#virar'); await a.click('[data-g="2"]'); await a.click('#sair');
+  const t1 = await exporta(a), j1 = JSON.parse(t1);
+  assert.equal(j1.cartoes.length, 3); assert.equal(j1.cartoes[0].respostas, 1); assert.equal(j1.historico[0].respostas, 1);
+  assert.equal(await importa(b, t1), '0 cartões novos, 1 atualizado, 2 já estavam aqui.');
+  await b.click('#n-hoje'); assert.equal(await b.textContent('#cp-go'), 'Estudar 2 cartões'); assert.equal(await b.textContent('#d-n'), '1');
+  // o Claude corrige um cartão e cria outro
+  assert.equal(await importa(a, JSON.stringify({ cartoes: [{ ...j1.cartoes[0], resposta: 'Corrigida' }, { baralho: 'Português', pergunta: 'Nova?', resposta: 'Sim <i>x</i>' }] })), '1 cartão novo, 1 atualizado.');
+  const j2 = JSON.parse(await exporta(a)); assert.equal(j2.cartoes[0].resposta, 'Corrigida'); assert.equal(j2.cartoes[0].respostas, 1); assert.equal(j2.cartoes.length, 4);
+  // o arquivo antigo não desfaz a correção nem traz de volta o que foi excluído
+  await a.click('#n-cartoes'); await a.click('#lc button >> nth=1'); await a.click('#a-del'); await a.click('#a-del');
+  assert.equal(await importa(a, t1), '0 cartões novos, 3 já estavam aqui.');
+  assert.equal(JSON.parse(await exporta(a)).cartoes.find(c => c.id === j1.cartoes[0].id).resposta, 'Corrigida');
+  assert.match(await importa(b, await exporta(a)), /1 cartão novo, 1 atualizado, 1 excluído no outro aparelho/);
+  // sem internet
+  await a.evaluate(() => navigator.serviceWorker.ready); await a.waitForTimeout(300);
+  srv.closeAllConnections(); await new Promise(r => srv.close(r)); await cel.setOffline(true);
+  await a.reload(); assert.equal(await a.textContent('#cp-go'), 'Estudar 2 cartões');
+  assert.ok(await a.evaluate(() => document.fonts.load('16px Onest').then(f => f.length > 0)));
+  await a.click('#comecar'); await a.click('#virar'); await a.click('[data-g="3"]'); await a.click('#sair'); await a.reload();
+  assert.equal(await a.textContent('#cp-go'), 'Estudar 1 cartão');
+  assert.deepEqual(erros, []); console.log('exportar, importar e abrir sem internet ok');
   await nav.close();
 })().catch(e => { console.error(e); process.exit(1); });
