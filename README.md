@@ -3,6 +3,7 @@
 App de flashcards com repetição espaçada para celular e tablet. Instala pelo navegador e funciona sem internet.
 
 - **Hoje**: cartões que vencem no dia, baralhos e revisões dos próximos 7 dias.
+- **Estatísticas**: acertos e respostas por período, sequência de dias, domínio dos cartões, acertos por baralho e os cartões mais errados.
 - **Estudo**: Errei, Difícil, Bom ou Fácil. Cada botão mostra quando o cartão volta. Dá para desfazer.
 - **Treino livre**: repassa um baralho inteiro sem mudar as datas.
 - **Exportar**: gera um `.txt` com cartões, erros e datas, para mandar ao Claude, guardar ou levar a outro aparelho.
@@ -42,4 +43,4 @@ ou `Pergunta :: Resposta`, uma por linha.
 
 `node teste.js` (precisa do Playwright com Chromium).
 
-A fonte Onest está sob a licença SIL OFL, em `onest-LICENSE.txt`.
+As fontes Geist e Geist Mono estão sob a licença SIL OFL, em `geist-LICENSE.txt`.
