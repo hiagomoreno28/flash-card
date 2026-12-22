@@ -11,7 +11,9 @@ App de flashcards com repetição espaçada para celular e tablet. Instala pelo 
 
 ## Instalar
 
-Abra o endereço do app no aparelho. No Android, com Chrome: menu, **Instalar app**. No iPhone, com Safari: **Compartilhar**, **Adicionar à Tela de Início**.
+**App Android (APK):** [baixar flashcards.apk](https://github.com/hiagomoreno28/flash-card/raw/main/flashcards.apk). Android 8 ou mais novo. O app não pede permissão de internet.
+
+**Pelo navegador:** Abra o endereço do app no aparelho. No Android, com Chrome: menu, **Instalar app**. No iPhone, com Safari: **Compartilhar**, **Adicionar à Tela de Início**.
 
 ## Onde ficam os dados
 
@@ -38,6 +40,10 @@ Resposta
 ```
 
 ou `Pergunta :: Resposta`, uma por linha.
+
+## Montar o APK
+
+`android/montar.sh` gera o APK sem assinatura. Um push na branch `android` monta, testa no emulador e deixa o resultado na branch `android-saida`. A assinatura é feita fora do repositório. Suba o número em `android/versao.txt` a cada versão.
 
 ## Testes
 
