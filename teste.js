@@ -32,6 +32,10 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
     assert.deepEqual(cs.map(c => c.int).sort(), [2, 4, 4, 4, 4, 4]); assert.equal(h.n, 6); assert.equal(h.ok, 6);
     await p.reload(); assert.equal(await p.textContent('#cp-b'), 'Tudo em dia'); await foto('em-dia');
     await p.click('#lb button'); await p.click('#virar'); assert.equal(await p.locator('#notas button').count(), 2); await p.click('#sair');
+    await p.click('#n-stats'); assert.equal(await p.textContent('#s-ac'), '100%'); assert.equal(await p.textContent('#s-seq'), '1 dia');
+    assert.match(await p.textContent('#leg'), /Aprendendo6/); assert.equal(await p.locator('#mapa i').count(), 182);
+    for (const n of [7, 365, 30]) await p.click(`[data-p="${n}"]`);
+    assert.match(await p.getAttribute('#graf', 'aria-label'), /100% em 6 respostas/); await foto('estatisticas');
     await p.click('#n-cartoes'); await p.fill('#busca', 'NUMERO 3'); assert.equal(await p.locator('#lc button').count(), 1);
     await p.fill('#busca', ''); await foto('cartoes');
     await p.click('#lc button'); await p.fill('#a-v', 'Impessoalidade <b>x</b>'); await p.click('#a-ok'); await p.waitForTimeout(80);
@@ -92,7 +96,7 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
   await a.evaluate(() => navigator.serviceWorker.ready); await a.waitForTimeout(300);
   srv.closeAllConnections(); await new Promise(r => srv.close(r)); await cel.setOffline(true);
   await a.reload(); assert.equal(await a.textContent('#cp-go'), 'Estudar 2 cartões');
-  assert.ok(await a.evaluate(() => document.fonts.load('16px Onest').then(f => f.length > 0)));
+  assert.ok(await a.evaluate(() => document.fonts.load('16px Geist').then(f => f.length > 0)));
   await a.click('#comecar'); await a.click('#virar'); await a.click('[data-g="3"]'); await a.click('#sair'); await a.reload();
   assert.equal(await a.textContent('#cp-go'), 'Estudar 1 cartão');
   assert.deepEqual(erros, []); console.log('exportar, importar e abrir sem internet ok');
