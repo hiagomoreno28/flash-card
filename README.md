@@ -42,4 +42,4 @@ ou `Pergunta :: Resposta`, uma por linha.
 
 `node teste.js` (precisa do Playwright com Chromium).
 
-A fonte Onest está sob a licença SIL OFL, em `onest-LICENSE.txt`.
+As fontes Onest e Gabarito estão sob a licença SIL OFL, em `onest-LICENSE.txt` e `gabarito-LICENSE.txt`.
