@@ -505,13 +505,15 @@ function arquivo(b){
   cartoes:cs.map(c=>({id:c.id,baralho:c.b,topico:c.t||'',pergunta:c.f,resposta:c.v,respostas:c.rep||0,erros:c.err||0,proxima_revisao:c.prox||null,intervalo_dias:c.int||0,facilidade:+(c.fac||2.5).toFixed(2),primeira_vez:c.ini||null,respondido_em:c.ult||0,editado_em:c.mod||0,criado_em:c.n||0}))};
  if(!b){o.apagados=mem.get('config/apagados')||{};o.historico=[...mem].filter(([k])=>k.startsWith('historico/')).map(([k,d])=>({dia:d.d,aparelho:k.split('_')[1],respostas:d.n,acertos:d.ok}))}
  return new File([JSON.stringify(o,null,1)],'flashcards-'+dia()+'.txt',{type:'text/plain'})}
+const nat=self.Nativo; // só existe no app Android: compartilhar, salvar e copiar pelo sistema
+if(nat)$('e-bx').textContent='Salvar arquivo';
 const exportou=()=>{ls.set('fc-copia',dia());ultima()};
 const ultima=()=>{const u=ls.get('fc-copia','');$('e-u').textContent=u?'Última exportação em '+u.split('-').reverse().join('/')+'.':'Você ainda não exportou neste aparelho.'};
 $('exportar').onclick=()=>{const bs=[...new Set(cartoes().map(c=>c.b))].sort(ordem);$('e-b').innerHTML='<option value="">Tudo, com o progresso</option>'+bs.map(b=>`<option value="${esc(b)}">Só ${esc(b)}</option>`).join('');
- $('e-env').hidden=!navigator.canShare?.({files:[new File(['a'],'a.txt',{type:'text/plain'})]});ultima();$('dl-exp').showModal()};
-$('e-env').onclick=async()=>{try{await navigator.share({files:[arquivo($('e-b').value)]});exportou()}catch(e){if(e.name!=='AbortError')toast('Não deu para compartilhar. Use Baixar arquivo.')}};
-$('e-bx').onclick=()=>{const f=arquivo($('e-b').value),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);exportou();toast('Arquivo '+f.name+' na pasta de downloads.')};
-$('e-cp').onclick=async()=>{try{await navigator.clipboard.writeText('Crie flashcards sobre: [escreva o assunto ou anexe o material].\n\n'+FORMATO);toast('Pedido copiado. Cole na conversa com o Claude.')}catch{toast('Não consegui copiar neste navegador.')}};
+ $('e-env').hidden=!nat&&!navigator.canShare?.({files:[new File(['a'],'a.txt',{type:'text/plain'})]});ultima();$('dl-exp').showModal()};
+$('e-env').onclick=async()=>{if(nat){const f=arquivo($('e-b').value);nat.compartilhar(f.name,await f.text());return exportou()}try{await navigator.share({files:[arquivo($('e-b').value)]});exportou()}catch(e){if(e.name!=='AbortError')toast('Não deu para compartilhar. Use Baixar arquivo.')}};
+$('e-bx').onclick=async()=>{const f=arquivo($('e-b').value);if(nat)return nat.salvar(f.name,await f.text());const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);exportou();toast('Arquivo '+f.name+' na pasta de downloads.')};
+$('e-cp').onclick=async()=>{const t='Crie flashcards sobre: [escreva o assunto ou anexe o material].\n\n'+FORMATO;try{nat?nat.copiar(t):await navigator.clipboard.writeText(t);toast('Pedido copiado. Cole na conversa com o Claude.')}catch{toast('Não consegui copiar neste navegador.')}};
 $('vazio-cp').onclick=()=>$('e-cp').click();
 $('f-exp').onsubmit=e=>{e.preventDefault();$('dl-exp').close()};
 
@@ -564,7 +566,11 @@ let convite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('inst').hidden=false});
 addEventListener('appinstalled',()=>$('inst').hidden=true);
 $('inst-ok').onclick=()=>{convite?.prompt();$('inst').hidden=true};
-navigator.serviceWorker?.register('sw.js').catch(()=>{});
+if(!nat)navigator.serviceWorker?.register('sw.js').catch(()=>{});
+// chamadas que o app Android faz para a página
+self.nativo={salvou:exportou,
+ receber(t){document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(S)sair();modo='varios';$('a-b').value='';$('a-tx').value=t;abre()},
+ voltar(){const d=document.querySelector('dialog[open]');if(d)d.close();else if(S)sair();else if(tela!=='hoje')ir('hoje');else return false;return true}};
 navigator.storage?.persist?.();
 desenha();
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.hiagomoreno28.flashcards">
+  <!-- Sem permissão de internet: o app inteiro vai dentro do APK. -->
+  <application android:label="Flashcards" android:icon="@mipmap/icone" android:theme="@style/App" android:allowBackup="true">
+    <activity android:name=".Principal" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+      <!-- "Compartilhar com" e "Abrir com": o arquivo de cartões entra direto na tela de importar -->
+      <intent-filter android:label="Importar cartões">
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="text/*"/>
+        <data android:mimeType="application/json"/>
+      </intent-filter>
+      <intent-filter android:label="Importar cartões">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:scheme="content" android:mimeType="text/*"/>
+        <data android:scheme="content" android:mimeType="application/json"/>
+      </intent-filter>
+    </activity>
+    <provider android:name=".Arquivos" android:authorities="io.github.hiagomoreno28.flashcards.arquivos" android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+</manifest>
