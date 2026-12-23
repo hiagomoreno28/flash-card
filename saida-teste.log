@@ -1,0 +1,51 @@
+yes: standard output: Broken pipe
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 1997 ms
+All files should be loaded. Notifying the device.
+
+Starting: Intent { cmp=io.github.hiagomoreno28.flashcards/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: io.github.hiagomoreno28.flashcards/.Principal
+TotalTime: 3361
+WaitTime: 3370
+Complete
+tarted, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: io.github.hiagomoreno28.flashcards/.Principal
+TotalTime: 0
+WaitTime: 17
+Complete
+{
+ "app": "flashcards",
+ "versao": 1,
+ "exportado_em": "2026-12-23",
+ "leia_me": "Arquivo exportado do app de flashcards. \"erros\" e \"respostas\" mostram onde há dificuldade; \"proxima_revisao\" vazia é cartão novo. Responda com um arquivo de texto (.txt) para eu importar no meu app de flashcards.
+Starting: Intent { cmp=io.github.hiagomoreno28.flashcards/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: io.github.hiagomoreno28.flashcards/.Principal
+TotalTime: 1201
+WaitTime: 1210
+Complete
+Starting: Intent { cmp=io.github.hiagomoreno28.flashcards/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: io.github.hiagomoreno28.flashcards/.Principal
+TotalTime: 1544
+WaitTime: 1592
+Complete
+Starting: Intent { cmp=io.github.hiagomoreno28.flashcards/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: io.github.hiagomoreno28.flashcards/.Principal
+TotalTime: 1685
+WaitTime: 1719
+Complete
+app Android ok

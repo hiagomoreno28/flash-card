@@ -1,0 +1,4 @@
+Note: src/Principal.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+-rw-r--r-- 1 runner runner 137136 Dec 23 00:52 saida/base.apk
+-rw-r--r-- 1 runner runner 137143 Dec 23 00:52 saida/flashcards-sem-assinatura.apk
