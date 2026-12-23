@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <title>Flashcards</title>
 <meta name="description" content="App de flashcards com repetição espaçada para celular e tablet. Funciona sem internet.">
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#141415" media="(prefers-color-scheme:dark)">
@@ -61,7 +61,8 @@ nav button span{overflow:hidden;white-space:nowrap;max-width:0;opacity:0;transit
 #marca{position:absolute;left:0;top:0;height:44px;width:calc(240%/4.4);border-radius:22px;background:light-dark(#f6f6f4,#2c2c2f);transform:translateX(calc(var(--i)*100%/2.4));transition:transform .38s var(--curva)}
 nav [aria-current=page]{color:var(--ink)}nav [aria-current=page] svg{color:var(--jade)}nav [aria-current=page] span{max-width:110px;opacity:1;margin-left:8px}
 #n-add svg{width:36px;height:36px;padding:8px;border-radius:50%;background:light-dark(#2f2f31,#2c2c2f);color:#ededed}
-main{max-width:640px;margin:0 auto;padding:16px 16px calc(108px + env(safe-area-inset-bottom,0px))}
+/* sem o corte, a entrada lateral das telas alarga a página no Android e empurra o menu fixo para baixo */
+main{overflow-x:clip;max-width:640px;margin:0 auto;padding:16px 16px calc(108px + env(safe-area-inset-bottom,0px))}
 .head{display:flex;align-items:center;padding:0 0 0 4px;margin-bottom:18px}.head>div{flex:1}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 24px}
 .cols>div:last-child>h2.sec:first-child{margin-top:20px}
@@ -140,7 +141,7 @@ textarea{min-height:92px;resize:vertical;display:block}
 .topo{display:flex;align-items:center;gap:8px}.trilho{flex:1;height:4px;border-radius:2px;background:var(--trilha);overflow:hidden}.trilho i{display:block;height:100%;width:0;background:var(--jade);border-radius:2px;transition:width .3s var(--curva)}
 #falta{font:400 13px/18px var(--mono);white-space:nowrap}
 /* o cartão tem frente e verso e gira de verdade; atrás dele aparecem os próximos */
-#ct{position:relative;flex:1;perspective:1600px;cursor:pointer;touch-action:pan-y;margin-bottom:14px;isolation:isolate}
+#ct{position:relative;flex:1;perspective:1600px;cursor:pointer;margin-bottom:14px;isolation:isolate}
 #ct::before,#ct::after{content:"";position:absolute;inset:0;border-radius:24px;border:1px solid var(--fio);background:var(--card);z-index:-1;transform:translateY(8px) scaleX(.965)}#ct::after{z-index:-2;transform:translateY(16px) scaleX(.93);opacity:.7}
 #ct.um::before,#ct.um::after,#ct.dois::after{display:none}
 #giro{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s var(--curva)}
@@ -155,7 +156,6 @@ textarea{min-height:92px;resize:vertical;display:block}
 #eq{font-size:15px;line-height:22px;color:var(--soft);padding-top:14px;white-space:pre-line;overflow-wrap:anywhere}
 #ev{font-size:clamp(22px,3vw,32px);line-height:1.36;font-weight:500;text-wrap:pretty}
 .dica{text-align:center;font-size:13px;line-height:18px;color:var(--mudo)}
-.selo{position:absolute;top:22px;z-index:2;padding:8px 16px;border-radius:20px;font-weight:500;opacity:0;pointer-events:none}.selo.sim{left:22px;background:var(--jade);color:var(--sobre)}.selo.nao{right:22px;background:var(--err);color:light-dark(#fff,#2a0d0e)}
 .voa{position:fixed!important;margin:0!important;z-index:7;pointer-events:none}#ct.voa::before,#ct.voa::after{display:none}
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
 @keyframes entra{from{transform:translateY(12px) scale(.965);opacity:.4}}@keyframes sobe{from{transform:translateY(28px);opacity:0}}
@@ -166,7 +166,7 @@ textarea{min-height:92px;resize:vertical;display:block}
 .notas button{border:1px solid var(--fio);border-radius:12px;min-height:64px;padding:6px 2px;font-weight:500;background:var(--alto)}
 .notas small{display:block;font-weight:400;color:inherit;opacity:.85}
 .notas .n0{color:var(--err)}.notas .n2,.notas #virar{background:var(--jade);border-color:transparent;color:var(--sobre)}
-.notas.livre{grid-template-columns:1fr 1fr}.notas #virar{grid-column:1/-1;font-size:16px}
+.notas #virar{grid-column:1/-1;font-size:16px}
 #fim{margin:auto;display:grid;gap:10px;justify-items:center;text-align:center}
 .anel{position:relative;width:184px;height:184px;display:grid;place-items:center;margin-bottom:12px}.anel svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke-width:12;stroke-linecap:round}#fim .g{font-size:44px;font-weight:500;letter-spacing:-1px}
 #fim-r{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:320px;margin:6px 0 14px}#fim-r i{width:18px;height:8px;border-radius:4px;background:var(--jade)}#fim-r .x{background:var(--err)}
@@ -248,8 +248,8 @@ pre{margin:0;padding:12px;border-radius:10px;background:var(--alto);font:13px/1.
  <div class="topo"><button class="ic" id="sair" aria-label="Sair do estudo"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="trilho"><i id="tr"></i></div><small id="falta"></small><button class="ic" id="desf" aria-label="Desfazer a última resposta"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button></div>
  <div id="ct"><div id="giro">
   <div class="face frente"><div class="etq"><i class="pt"></i><span id="eb"></span></div><div class="meio" id="ef"></div><div class="dica">Toque para virar</div></div>
-  <div class="face verso"><div class="etq"><i class="pt"></i><span id="eb2"></span></div><div id="eq"></div><div class="meio" id="ev" aria-live="polite"></div><div class="dica">Deslize: esquerda errei, direita bom</div></div>
-  </div><div class="selo sim">Bom</div><div class="selo nao">Errei</div></div>
+  <div class="face verso"><div class="etq"><i class="pt"></i><span id="eb2"></span></div><div id="eq"></div><div class="meio" id="ev" aria-live="polite"></div></div>
+  </div></div>
  <div class="notas" id="notas"></div>
  <div id="fim" hidden><div class="anel"><svg viewBox="0 0 184 184" aria-hidden="true"><circle cx="92" cy="92" r="78" stroke="var(--trilha)"/><circle id="fim-a" cx="92" cy="92" r="78" stroke="var(--jade)"/></svg><div class="g" id="fim-n"></div></div><h2 id="fim-t"></h2><p class="soft" id="fim-p"></p><div id="fim-r" aria-hidden="true"></div><button class="btn p" id="fim-ok">Voltar para hoje</button></div>
 </div>
@@ -324,6 +324,12 @@ function proximo(c,g){ // g: 0 errei, 1 difícil, 2 bom, 3 fácil
  if(!i)return{int:[0,1,2,4][g],fac:f};
  const d=Math.max(i+1,Math.round(i*1.2)),b=Math.max(d+1,Math.round(i*f)),e=Math.max(b+1,Math.round(i*f*1.3));
  return{int:Math.min(365,[0,d,b,e][g]),fac:Math.max(1.3,f+[0,-.15,0,.15][g])};
+}
+/* antes da data só contam os dias que já se passaram, e acertar nunca encurta o prazo: repetir no mesmo dia não infla nada */
+function marca(c,g){
+ const h=dia(),cedo=c.prox&&c.prox>h;if(!cedo||!g)return proximo(c,g);
+ const i=c.int||0,falta=Math.round((Date.parse(c.prox)-Date.parse(h))/864e5),x=proximo({...c,int:Math.max(0,i-falta)},g);
+ return{int:Math.max(falta,x.int),fac:g===3?c.fac||2.5:x.fac};
 }
 const prazo=n=>n===0?'de novo':n<30?pl(n,'dia','dias'):n<360?pl(Math.round(n/30),'mês','meses'):'1 ano';
 function pendentes(cs,b){
@@ -493,67 +499,54 @@ function mostraCartao(mov=''){
  $('ct').hidden=$('notas').hidden=fim;$('fim').hidden=!fim;$('desf').disabled=!S.volta.length;
  $('tr').style.width=S.feitos/((S.feitos+S.q.length)||1)*100+'%';$('falta').textContent=fim?'':S.q.length===1?'último':'faltam '+S.q.length;
  if(fim){$('fim-n').textContent=S.n?Math.round(S.ok/S.n*100)+'%':'–';$('fim-t').textContent=S.livre?'Treino terminado':'Sessão terminada';
-  $('fim-p').textContent=`${S.ok} acertos em ${pl(S.n,'resposta','respostas')}.`+(S.livre?' O treino livre não muda as datas de revisão.':'');
+  $('fim-p').textContent=`${pl(S.ok,'acerto','acertos')} em ${pl(S.n,'resposta','respostas')}.`;
   $('fim-a').style.strokeDasharray=`${S.n?S.ok/S.n*VOLTA:0} 999`;$('fim-a').style.opacity=S.ok?1:0;
   $('fim-r').innerHTML=S.volta.slice(-60).map(v=>v.g?'<i></i>':'<i class="x"></i>').join('');$('fim-ok').focus();return}
- const rst=S.q.length;$('eb').textContent=$('eb2').textContent=[c.b,c.t,S.livre&&'treino livre'].filter(Boolean).join(' · ');
+ const rst=S.q.length;$('eb').textContent=$('eb2').textContent=[c.b,c.t].filter(Boolean).join(' · ');
  const g=$('giro');if(!S.vira){g.style.transition='none'}
  $('ef').textContent=$('eq').textContent=c.f;$('ev').textContent=S.vira?c.v:'';
  $('ct').className=S.cor.get(c.b)+(S.vira?' virado':'')+(rst<2?' um':rst<3?' dois':'');
  if(!S.vira){void g.offsetWidth;g.style.transition='';for(const f of g.children)f.scrollTop=0}
  if(mov==='entra')$('ct').animate([{transform:'translateY(12px) scale(.965)',opacity:.5},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'});
- const n=$('notas');n.className='notas'+(S.livre&&S.vira?' livre':'');
- n.innerHTML=!S.vira?'<button id="virar">Mostrar resposta</button>':S.livre?'<button class="n0" data-g="0">Errei</button><button class="n2" data-g="2">Acertei</button>'
-  :['Errei','Difícil','Bom','Fácil'].map((t,g)=>`<button class="n${g}" data-g="${g}">${t}<small>${prazo(proximo(c,g).int)}</small></button>`).join('');
+ const n=$('notas');n.className='notas';
+ n.innerHTML=!S.vira?'<button id="virar">Mostrar resposta</button>'
+  :['Errei','Difícil','Bom','Fácil'].map((t,g)=>`<button class="n${g}" data-g="${g}">${t}<small>${prazo(marca(c,g).int)}</small></button>`).join('');
 }
 function virar(){if(S&&!S.vira&&atual()){S.vira=true;vibra();mostraCartao('vira')}}
 function hist(d,dn,dok,b){const p='historico/'+d+'_'+apar,a=mem.get(p)||{n:0,ok:0},B={...a.b},x=B[b]||[0,0];if(b)B[b]=[Math.max(0,x[0]+dn),Math.max(0,x[1]+dok)];escreve(p,'set',{d,n:Math.max(0,a.n+dn),ok:Math.max(0,a.ok+dok),b:B})}
 /* o cartão respondido sai voando numa cópia; o próximo já está no lugar */
-let puxao=0;
 function voa(g){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const o=$('ct'),k=o.cloneNode(true),s=g?1:-1,x=puxao; // a cópia vai ao fim da página: $() continua achando o original
+ const o=$('ct'),k=o.cloneNode(true),s=g?1:-1; // a cópia vai ao fim da página: $() continua achando o original
  k.setAttribute('aria-hidden','true');k.classList.add('voa');const w=o.offsetWidth,h=o.offsetHeight,e=$('estudo').getBoundingClientRect();
  k.style.cssText=`left:${e.left+(e.width-w)/2}px;top:${o.offsetTop+e.top}px;width:${w}px;height:${h}px;perspective:1600px`;document.body.append(k);
- k.animate([{transform:`translateX(${x}px) rotate(${x*.04}deg)`,opacity:1},{transform:`translateX(${s*Math.max(420,innerWidth*.8)}px) rotate(${s*14}deg)`,opacity:1}],{duration:300,easing:'cubic-bezier(.4,0,.8,.6)'}).finished.finally(()=>k.remove());
+ k.animate([{transform:'none'},{transform:`translateX(${s*Math.max(420,innerWidth*.8)}px) rotate(${s*14}deg)`}],{duration:300,easing:'cubic-bezier(.4,0,.8,.6)'}).finished.finally(()=>k.remove());
 }
 function nota(g){
  if(!S?.vira)return;const c=atual();if(!c)return;vibra();voa(g);
  const id=S.q[0],h=dia(),ok=g?1:0,ant={};
- S.volta.push({q:[...S.q],feitos:S.feitos,n:S.n,ok:S.ok,id,ant,h,g:ok,livre:S.livre});
+ S.volta.push({q:[...S.q],feitos:S.feitos,n:S.n,ok:S.ok,id,ant,h,g:ok});
  S.q.shift();S.n++;S.ok+=ok;
  if(g)S.feitos++;else S.q.splice(Math.min(4,S.q.length),0,id);
- if(!S.livre){
-  for(const k of['prox','int','fac','rep','err','ini'])ant[k]=c[k]??null;
-  const x=proximo(c,g);
-  escreve('cartoes/'+id,'update',{prox:dia(x.int),int:x.int,fac:x.fac,rep:(c.rep||0)+1,err:(c.err||0)+(g?0:1),ini:c.ini||h,ult:Date.now()});
-  hist(h,1,ok,c.b);
- }
+ for(const k of['prox','int','fac','rep','err','ini'])ant[k]=c[k]??null;
+ const x=marca(c,g);
+ escreve('cartoes/'+id,'update',{prox:dia(x.int),int:x.int,fac:x.fac,rep:(c.rep||0)+1,err:(c.err||0)+(g?0:1),ini:c.ini||h,ult:Date.now()});
+ hist(h,1,ok,c.b);
  S.vira=false;mostraCartao('entra');
 }
 function desfazer(){
  const u=S?.volta.pop();if(!u)return;
- if(!u.livre){escreve('cartoes/'+u.id,'update',{...u.ant,ult:Date.now()});hist(u.h,-1,-u.g,mem.get('cartoes/'+u.id)?.b)}
+ escreve('cartoes/'+u.id,'update',{...u.ant,ult:Date.now()});hist(u.h,-1,-u.g,mem.get('cartoes/'+u.id)?.b);
  Object.assign(S,{q:u.q,feitos:u.feitos,n:u.n,ok:u.ok,vira:true});mostraCartao();
 }
 const sair=()=>{S=null;$('estudo').classList.add('sai');setTimeout(()=>{if(!S)$('estudo').hidden=true;$('estudo').classList.remove('sai')},160);desenha()};
-/* arrastar o cartão virado: esquerda errei, direita bom */
-let ini=null,arrastou=false;
-const solta=()=>{ini=null;puxao=0;$('ct').style.transform='';document.querySelectorAll('#ct .selo').forEach(e=>e.style.opacity=0)};
-$('ct').onpointerdown=e=>{arrastou=false;if(S?.vira&&e.isPrimary)ini={x:e.clientX,y:e.clientY}};
-$('ct').onpointermove=e=>{if(!ini)return;const x=e.clientX-ini.x;if(!arrastou&&(Math.abs(x)<10||Math.abs(x)<Math.abs(e.clientY-ini.y)))return;
- if(!arrastou){arrastou=true;$('ct').setPointerCapture(e.pointerId)}
- puxao=x;$('ct').style.transform=`translateX(${x}px) rotate(${x*.04}deg)`;const f=Math.min(1,Math.abs(x)/110);document.querySelector('#ct .sim').style.opacity=x>0?f:0;document.querySelector('#ct .nao').style.opacity=x<0?f:0};
-$('ct').onpointerup=()=>{const x=puxao;if(!ini)return;if(arrastou&&Math.abs(x)>110){$('ct').style.transform='';document.querySelectorAll('#ct .selo').forEach(e=>e.style.opacity=0);nota(x>0?2:0);solta()}
- else{if(arrastou)$('ct').animate([{transform:$('ct').style.transform},{transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});solta()}};
-$('ct').onpointercancel=solta;
-$('ct').onclick=()=>{if(!arrastou)virar()};
+$('ct').onclick=virar;
 $('notas').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.id==='virar'?virar():nota(+b.dataset.g)};
 $('sair').onclick=$('fim-ok').onclick=sair;$('desf').onclick=desfazer;
 addEventListener('keydown',e=>{if(!S||e.ctrlKey||e.metaKey)return;
  if(e.key==='Escape')sair();else if(e.key==='z')desfazer();
  else if((e.key===' '||e.key==='Enter')&&!S.vira&&!e.target.closest?.('button:not(#virar)')){e.preventDefault();virar()}
- else if(S.vira&&/^[1-4]$/.test(e.key)){const g=e.key-1;if(!S.livre)nota(g);else if(g<2)nota(g?2:0)}});
+ else if(S.vira&&/^[1-4]$/.test(e.key))nota(e.key-1)});
 
 /* ---------- ler texto colado ---------- */
 const semHtml=s=>{s=s.replace(/^"([\s\S]*)"$/,'$1').replace(/""/g,'"');return(/<[a-z/]|&\w+;/i.test(s)?new DOMParser().parseFromString(s.replace(/<br\s*\/?>|<\/div>|<\/p>/gi,'\n'),'text/html').body.textContent:s).trim()};

@@ -42,11 +42,9 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
     await p.click('#dias button:nth-child(4)'); assert.match(await p.textContent('#fl'), /Voltam nesse dia5/); assert.equal(await p.locator('#fl [data-a=treina]').count(), 1);
     await p.click('[data-a=fecha]'); await p.waitForTimeout(400);
     const aberto = await p.isVisible('#mes'); await p.click('#cal'); assert.equal(await p.isVisible('#mes'), !aberto); await p.click('#mes [data-m="1"], #cal'); await foto('calendario');
-    await p.click('#lb button'); await p.click('[data-a=tudo]'); await p.click('#virar'); assert.equal(await p.locator('#notas button').count(), 2); 
-    // arrastar para a direita responde e passa ao próximo
-    const falta = await p.textContent('#falta'), r = await p.locator('#ct').boundingBox();
-    await p.mouse.move(r.x + 100, r.y + 100); await p.mouse.down(); await p.mouse.move(r.x + 180, r.y + 102, { steps: 4 }); await foto('arrastando'); await p.mouse.move(r.x + 260, r.y + 104, { steps: 4 }); await p.mouse.up();
-    assert.notEqual(await p.textContent('#falta'), falta); assert.ok(await p.isVisible('#virar')); await p.click('#sair'); await p.waitForTimeout(250);
+    await p.click('#lb button'); await p.click('[data-a=tudo]'); await p.click('#virar'); assert.deepEqual(await p.$$eval('#notas button', l => l.map(b => b.firstChild.data)), ['Errei', 'Difícil', 'Bom', 'Fácil']);
+    await p.click('[data-g="2"]'); await p.click('#desf');
+    await p.click('#sair'); await p.waitForTimeout(250);
     await p.click('#n-stats'); assert.equal(await p.textContent('#s-ac'), '100%'); assert.equal(await p.textContent('#s-seq'), '1 dia');
     assert.match(await p.textContent('#leg'), /Aprendendo6/); assert.equal(await p.locator('#mapa i').count(), 182);
     for (const n of [7, 365, 30]) await p.click(`[data-p="${n}"]`);
@@ -68,6 +66,26 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
     await p.click('#a-ok'); await p.waitForTimeout(80); assert.equal(await p.locator('#lc button').count(), 7);
     assert.deepEqual(erros, []); console.log(nome, 'ok'); await cx.close();
   }
+  // No Android, conteúdo mais largo que a tela afasta a página e desloca o menu fixo
+  await Promise.all([[402, 820], [800, 1280]].map(async ([width, height]) => {
+    const p = await (await nav.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })).newPage();
+    await p.goto('file://' + path.join(__dirname, 'index.html')); await p.click('#vazio-add'); await p.fill('#a-tx', texto); await p.click('#a-ok'); await p.waitForTimeout(400);
+    const passos = ['#n-cartoes', '#n-stats', '#n-cartoes', '#n-hoje', '#comecar', '#virar', '[data-g="2"]', '#virar', '[data-g="0"]', '#sair'];
+    for (const s of passos) assert.deepEqual(await p.evaluate(s => new Promise(r => {
+      const v = new Set(), t0 = performance.now(), n = document.querySelector('nav'); document.querySelector(s).click();
+      (function f() { v.add([Math.round(n.getBoundingClientRect().top), innerWidth, innerHeight].join()); performance.now() - t0 < 450 ? requestAnimationFrame(f) : r([...v]); })();
+    }), s), [[height - 76, width, height].join()], `menu saiu do lugar em ${s}`);
+  }));
+  console.log('menu parado ao trocar de tela ok');
+  // Repetir antes da data: no mesmo dia mantém o prazo; no meio do caminho conta só os dias passados
+  const q = await nav.newPage(); await q.goto('file://' + path.join(__dirname, 'index.html'));
+  await q.evaluate(() => { const o = {}; for (const f of [10, 6, 2]) { const d = new Date(); d.setDate(d.getDate() + f); o['cartoes/' + f] = { b: 'Falta ' + f, t: '', f: 'P', v: 'R', n: f, prox: d.toLocaleDateString('sv'), int: 10, fac: 2.5, rep: 3, err: 0, ini: '2026-01-01', ult: 1 }; } localStorage['fc-local'] = JSON.stringify(o); });
+  await q.reload();
+  for (const [f, dias] of [[10, [10, 10, 10]], [6, [6, 10, 13]], [2, [10, 20, 26]]]) {
+    await q.click(`#lb button:has-text("Falta ${f}")`); await q.click('[data-a=tudo]'); await q.click('#virar');
+    assert.deepEqual(await q.$$eval('#notas small', l => l.map(e => e.textContent)), ['de novo', ...dias.map(n => n + ' dias')]); await q.click('#sair'); await q.waitForTimeout(250);
+  }
+  console.log('repetir antes da data ok');
   // Ida e volta do arquivo entre dois aparelhos e o Claude, com o app servido por HTTP
   const tipos = { html: 'text/html', js: 'text/javascript', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' };
   const srv = http.createServer((q, r) => {

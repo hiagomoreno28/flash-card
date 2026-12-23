@@ -5,7 +5,7 @@ App de flashcards com repetição espaçada para celular e tablet. Instala pelo 
 - **Hoje**: cartões que vencem no dia, baralhos e revisões dos próximos 7 dias.
 - **Estatísticas**: acertos e respostas por período, sequência de dias, domínio dos cartões, acertos por baralho e os cartões mais errados.
 - **Estudo**: Errei, Difícil, Bom ou Fácil. Cada botão mostra quando o cartão volta. Dá para desfazer.
-- **Treino livre**: repassa um baralho inteiro sem mudar as datas.
+- **Treinar tudo**: repassa um baralho inteiro com as mesmas quatro notas; antes da data, só contam os dias que já se passaram.
 - **Exportar**: gera um `.txt` com cartões, erros e datas, para mandar ao Claude, guardar ou levar a outro aparelho.
 - **Importar**: lê o arquivo que o Claude devolve, o de outro aparelho, a exportação em texto do Anki ou texto colado.
 
