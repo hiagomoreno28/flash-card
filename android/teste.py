@@ -34,6 +34,10 @@ toca('Estudar 2'); toca('Mostrar resposta'); foto('4-estudo')
 w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
 adb('shell', 'input', 'tap', str(int(w * .62)), str(int(h * .92))); time.sleep(1)  # Bom: a leitura de tela demora a ver os botões novos
 adb('shell', 'input', 'keyevent', '4'); acha('Estudar 1')          # Voltar sai do estudo
+toca('^Teste'); acha('Treinar tudo'); foto('12-previa'); adb('shell', 'input', 'keyevent', '4'); time.sleep(1)  # Voltar fecha a prévia
+toca('Cartões'); toca('^Pergunta1'); acha('Toque no texto para editar'); foto('13-cartao')
+falhas += [] if 'mInputShown=true' not in adb('shell', 'dumpsys', 'input_method') else ['teclado aberto ao ver o cartão']
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1); toca('^Hoje')
 toca('Exportar'); acha('Exportar para o Claude'); foto('5-exportar')
 toca('Salvar arquivo'); time.sleep(3); foto('6-salvar'); acha('flashcards-2'); toca('SAVE'); time.sleep(2)
 arq = adb('shell', 'cat /sdcard/Download/flashcards-*.txt /sdcard/Documents/flashcards-*.txt 2>/dev/null'); print(arq[:300])
@@ -42,7 +46,7 @@ acha('Última exportação'); toca('Compartilhar'); time.sleep(3); foto('7-compa
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
 adb('shell', 'am', 'force-stop', PK); abre(); acha('Estudar 1'); foto('8-reaberto')
 def importou(n): acha('2 cartões novos'); foto(n); toca('Importar 2'); acha('Estudar 1')  # o progresso vem no arquivo
-def escolher(): adb('shell', 'pm', 'clear', PK); abre(); toca('Importar cartões'); toca('Arquivo do Claude'); time.sleep(2)
+def escolher(): adb('shell', 'pm', 'clear', PK); abre(); toca('Importar cartões'); toca('Escolher arquivo'); time.sleep(2)
 escolher(); toca('^flashcards-2'); importou('10-escolhido')
 escolher(); toca('Preview the file'); toca('^Flashcards'); toca('Just once'); importou('11-abrir-com')
 adb('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(3); acha('Estudar 1'); foto('9-escuro')

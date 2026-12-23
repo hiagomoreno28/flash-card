@@ -31,17 +31,33 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
     const b = await banco(), cs = b.filter(([k]) => k.startsWith('cartoes/')).map(([, v]) => v), h = b.find(([k]) => k.startsWith('historico/'))[1];
     assert.deepEqual(cs.map(c => c.int).sort(), [2, 4, 4, 4, 4, 4]); assert.equal(h.n, 6); assert.equal(h.ok, 6);
     await p.reload(); assert.equal(await p.textContent('#cp-b'), 'Tudo em dia'); await foto('em-dia');
-    await p.click('#lb button'); await p.click('#virar'); assert.equal(await p.locator('#notas button').count(), 2); await p.click('#sair');
+    // tudo na tela inicial abre uma prévia
+    await p.click('#lb button'); assert.match(await p.textContent('#fl'), /6 cartões/); await p.waitForTimeout(400); await foto('previa-baralho');
+    await p.click('#fl .lista button'); assert.match(await p.textContent('#fl'), /Pergunta de exemplo/); assert.ok(await p.evaluate(() => !/INPUT|TEXTAREA/.test(document.activeElement.tagName)), 'teclado aberto só de olhar');
+    await p.waitForTimeout(100); await foto('previa-cartao'); await p.evaluate(() => nativo.voltar()); assert.match(await p.textContent('#fl'), /Treinar tudo/);
+    await p.evaluate(() => nativo.voltar()); assert.equal(await p.locator('dialog[open]').count(), 0); await p.waitForTimeout(400);
+    if (await p.isVisible('#mes')) { await p.click('.grade .hj'); } else { await p.click('#tira button:last-child'); }
+    assert.match(await p.textContent('#fl'), /6respostas/); assert.match(await p.textContent('#fl'), /Por baralho/); await p.waitForTimeout(400); await foto('previa-dia');
+    await p.click('[data-a=fecha]'); await p.waitForTimeout(400);
+    await p.click('#dias button:nth-child(4)'); assert.match(await p.textContent('#fl'), /Voltam nesse dia5/); assert.equal(await p.locator('#fl [data-a=treina]').count(), 1);
+    await p.click('[data-a=fecha]'); await p.waitForTimeout(400);
+    const aberto = await p.isVisible('#mes'); await p.click('#cal'); assert.equal(await p.isVisible('#mes'), !aberto); await p.click('#mes [data-m="1"], #cal'); await foto('calendario');
+    await p.click('#lb button'); await p.click('[data-a=tudo]'); await p.click('#virar'); assert.equal(await p.locator('#notas button').count(), 2); 
+    // arrastar para a direita responde e passa ao próximo
+    const falta = await p.textContent('#falta'), r = await p.locator('#ct').boundingBox();
+    await p.mouse.move(r.x + 100, r.y + 100); await p.mouse.down(); await p.mouse.move(r.x + 180, r.y + 102, { steps: 4 }); await foto('arrastando'); await p.mouse.move(r.x + 260, r.y + 104, { steps: 4 }); await p.mouse.up();
+    assert.notEqual(await p.textContent('#falta'), falta); assert.ok(await p.isVisible('#virar')); await p.click('#sair'); await p.waitForTimeout(250);
     await p.click('#n-stats'); assert.equal(await p.textContent('#s-ac'), '100%'); assert.equal(await p.textContent('#s-seq'), '1 dia');
     assert.match(await p.textContent('#leg'), /Aprendendo6/); assert.equal(await p.locator('#mapa i').count(), 182);
     for (const n of [7, 365, 30]) await p.click(`[data-p="${n}"]`);
     assert.match(await p.getAttribute('#graf', 'aria-label'), /100% em 6 respostas/); await foto('estatisticas');
     await p.click('#n-cartoes'); await p.fill('#busca', 'NUMERO 3'); assert.equal(await p.locator('#lc button').count(), 1);
     await p.fill('#busca', ''); await foto('cartoes');
-    await p.click('#lc button'); await p.fill('#a-v', 'Impessoalidade <b>x</b>'); await p.click('#a-ok'); await p.waitForTimeout(80);
-    assert.match(await p.textContent('#lc'), /<b>x<\/b>/);
-    await p.click('#lc button'); await p.click('#a-del'); await p.click('#a-del'); await p.waitForTimeout(80);
-    assert.equal(await p.locator('#lc button').count(), 5);
+    await p.click('#fs [data-v=dif]'); assert.ok(await p.isVisible('#nada')); await p.click('#fs [data-v=""]'); await p.click('#fb button:nth-child(2)'); assert.equal(await p.locator('#lc button').count(), 6);
+    await p.click('#lc button'); await p.click('[data-e=a-v]'); assert.equal(await p.evaluate(() => document.activeElement.id), 'a-v'); await p.waitForTimeout(400); await foto('editar'); await p.fill('#a-v', 'Impessoalidade <b>x</b>'); await p.click('#a-ok'); await p.waitForTimeout(80);
+    assert.match(await p.textContent('#fl'), /<b>x<\/b>/);
+    await p.click('[data-a=apaga]'); await p.click('[data-a=apaga]'); await p.waitForTimeout(80);
+    assert.equal(await p.locator('#lc button').count(), 5); assert.equal(await p.locator('dialog[open]').count(), 0); await p.click('#fb button');
     await p.click('#n-hoje'); await p.click('#exportar'); await foto('exportar'); await p.click('#f-exp .acts button'); await p.click('#n-cartoes');
     // Anki, com colunas extras, e formato de uma linha
     await p.click('#n-add'); await p.click('#s-varios'); await p.fill('#a-b', '');
@@ -88,7 +104,7 @@ const texto = '---\ntipo: revisao\n---\n# Cartões - Direito Administrativo - T1
   assert.equal(await importa(a, JSON.stringify({ cartoes: [{ ...j1.cartoes[0], resposta: 'Corrigida' }, { baralho: 'Português', pergunta: 'Nova?', resposta: 'Sim <i>x</i>' }] })), '1 cartão novo, 1 atualizado.');
   const j2 = JSON.parse(await exporta(a)); assert.equal(j2.cartoes[0].resposta, 'Corrigida'); assert.equal(j2.cartoes[0].respostas, 1); assert.equal(j2.cartoes.length, 4);
   // o arquivo antigo não desfaz a correção nem traz de volta o que foi excluído
-  await a.click('#n-cartoes'); await a.click('#lc button >> nth=1'); await a.click('#a-del'); await a.click('#a-del');
+  await a.click('#n-cartoes'); await a.click('#lc button >> nth=1'); await a.click('[data-a=apaga]'); await a.click('[data-a=apaga]');
   assert.equal(await importa(a, t1), '0 cartões novos, 3 já estavam aqui.');
   assert.equal(JSON.parse(await exporta(a)).cartoes.find(c => c.id === j1.cartoes[0].id).resposta, 'Corrigida');
   assert.match(await importa(b, await exporta(a)), /1 cartão novo, 1 atualizado, 1 excluído no outro aparelho/);

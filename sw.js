@@ -1,5 +1,5 @@
 // Guarda o app no aparelho. Abre sempre a cópia guardada e, com internet, busca a nova para a próxima abertura.
-const CAIXA = 'flashcards-v3';
+const CAIXA = 'flashcards-v4';
 const ARQUIVOS = ['./', 'manifest.webmanifest', 'geist.woff2', 'geist-mono.woff2', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CAIXA).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {

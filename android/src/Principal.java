@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.*;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
@@ -131,6 +132,7 @@ public class Principal extends Activity {
         abre(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, nome), SALVAR);
       });
     }
+    @JavascriptInterface public void toque() { runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)); }
     @JavascriptInterface public void copiar(String texto) {
       runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Flashcards", texto)));
     }
